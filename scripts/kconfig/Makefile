@@ -108,7 +108,12 @@ configfiles=$(wildcard $(srctree)/kernel/configs/$@ $(srctree)/arch/$(SRCARCH)/c
 %.config: $(obj)/conf
 	$(if $(call configfiles),, $(error No configuration exists for this target on this architecture))
 	$(Q)$(CONFIG_SHELL) $(srctree)/scripts/kconfig/merge_config.sh -m .config $(configfiles)
+# CLO-UMI-1272: use native noninteractive defaults in the isolated Vanilla build.
+ifneq ($(findstring out-vanilla/,$(DTC_EXT)),)
+	+$(Q)$(MAKE) -f $(srctree)/Makefile olddefconfig
+else
 	+$(Q)yes "" | $(MAKE) -f $(srctree)/Makefile oldconfig
+endif
 
 PHONY += kvmconfig
 kvmconfig: kvm_guest.config
