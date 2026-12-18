@@ -8,8 +8,14 @@
 #define NV12_STRIDE_ALIGNMENT 512
 #define NV12_SCANLINE_ALIGNMENT 512
 #else
-#define NV12_STRIDE_ALIGNMENT 128
-#define NV12_SCANLINE_ALIGNMENT 32
+/*
+ * CLO-UMI: 32-bit userspace must compute the same Venus NV12 buffer size as
+ * the 64-bit gralloc allocator (512/512). With 128/32 the 32-bit mediaserver
+ * rejects buffers allocated by the 64-bit allocator (validateBufferSize
+ * BAD_VALUE), which breaks MIUI Camera front video recording.
+ */
+#define NV12_STRIDE_ALIGNMENT 512
+#define NV12_SCANLINE_ALIGNMENT 512
 #endif
 
 #ifdef VENUS_USE_64BIT_ALIGNMENT
