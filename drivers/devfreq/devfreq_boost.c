@@ -6,6 +6,7 @@
 #define pr_fmt(fmt) "devfreq_boost: " fmt
 
 #include <linux/devfreq_boost.h>
+#include "governor.h"
 #include <linux/input.h>
 #include <linux/kthread.h>
 #include <drm/drm_notifier_mi.h>
