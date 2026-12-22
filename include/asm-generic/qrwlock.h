@@ -129,10 +129,8 @@ static inline void queued_write_unlock(struct qrwlock *lock)
  * @lock : Pointer to queue rwlock structure
  * Return: 1 if lock contended, 0 otherwise
  */
-static inline int queued_rwlock_is_contended(struct qrwlock *lock)
-{
-	return arch_spin_is_locked(&lock->wait_lock);
-}
+#define queued_rwlock_is_contended(lock) \
+	arch_spin_is_locked(&(lock)->wait_lock)
 
 /*
  * Remapping rwlock architecture specific functions to the corresponding
