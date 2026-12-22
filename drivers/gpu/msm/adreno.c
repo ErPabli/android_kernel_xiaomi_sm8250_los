@@ -1159,6 +1159,12 @@ static int adreno_of_get_pwrlevels(struct adreno_device *adreno_dev,
 			adreno_of_get_limits(adreno_dev, parent);
 			adreno_of_get_limits(adreno_dev, child);
 
+			dev_info(KGSL_DEVICE(adreno_dev)->dev,
+				"GPU speed_bin:%d, %u levels, max %u MHz\n",
+				adreno_dev->speed_bin,
+				KGSL_DEVICE(adreno_dev)->pwrctrl.num_pwrlevels,
+				KGSL_DEVICE(adreno_dev)->pwrctrl.pwrlevels[0].gpu_freq / 1000000);
+
 			return 0;
 		}
 	}
