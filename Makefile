@@ -716,6 +716,28 @@ KBUILD_CFLAGS	+= $(call cc-disable-warning, address-of-packed-member)
 
 ifdef CONFIG_CC_OPTIMIZE_FOR_SIZE
 KBUILD_CFLAGS   += -Os
+else ifdef CONFIG_CC_IS_CLANG
+# CLO-UMI perf: same compiler flags as N0Kernel (SM8250 = Cortex-A77/A55,
+# ARMv8.2-A with LSE, crypto and dotprod). Flags a given Clang does not
+# accept are dropped by cc-option.
+KBUILD_CFLAGS   += -O3 -march=armv8.2-a+lse+crypto+dotprod
+KBUILD_AFLAGS   += -march=armv8.2-a+lse+crypto+dotprod
+KBUILD_CFLAGS   += $(call cc-option,-mllvm -hot-cold-split=true)
+CLO_UMI_ML_REGALLOC := $(call cc-option,-mllvm -regalloc-enable-advisor=release)
+CLO_UMI_ML_INLINER  := $(call cc-option,-mllvm -enable-ml-inliner=release)
+KBUILD_CFLAGS   += $(CLO_UMI_ML_REGALLOC)
+KBUILD_LDFLAGS  += -O3 --lto-O3 $(CLO_UMI_ML_REGALLOC) $(CLO_UMI_ML_INLINER)
+# Polly loop optimizer
+ifneq ($(call cc-option,-mllvm -polly),)
+KBUILD_CFLAGS   += -mllvm -polly \
+		   -mllvm -polly-ast-use-context \
+		   -mllvm -polly-invariant-load-hoisting \
+		   -mllvm -polly-run-inliner \
+		   -mllvm -polly-vectorizer=stripmine \
+		   -mllvm -polly-loopfusion-greedy=1 \
+		   -mllvm -polly-reschedule=1 \
+		   -mllvm -polly-postopts=1
+endif
 else
 KBUILD_CFLAGS   += -O2
 endif
