@@ -99,6 +99,7 @@
 #include <linux/pgtable.h>
 #include <asm/pgalloc.h>
 #include <linux/uaccess.h>
+#include <linux/devfreq_boost.h>
 #include <asm/mmu_context.h>
 #include <asm/cacheflush.h>
 #include <asm/tlbflush.h>
@@ -2378,6 +2379,10 @@ long _do_fork(struct kernel_clone_args *args)
 	struct task_struct *p;
 	int trace = 0;
 	long nr;
+
+	/* Boost DDR when zygote forks a new app */
+	if (task_is_zygote(current))
+		devfreq_boost_kick_max(DEVFREQ_CPU_LLCC_DDR_BW, 150);
 
 	/*
 	 * Determine whether and which event to report to ptracer.  When
