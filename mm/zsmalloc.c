@@ -66,6 +66,7 @@
 #include <linux/wait.h>
 #include <linux/pagemap.h>
 #include <linux/fs.h>
+#include <linux/pseudo_fs.h>
 
 #define ZSPAGE_MAGIC	0x58
 
