@@ -1501,6 +1501,24 @@ void smblib_rerun_apsd(struct smb_charger *chg)
 	}
 }
 
+/*
+ * CLO-UMI: the sysfs "type" of the usb psy is what healthd reads. AOSP
+ * BatteryMonitor knows USB_DCP/USB_HVDCP/USB_PD but not USB_HVDCP_3 or
+ * USB_FLOAT, so those chargers were not shown as charging. Keep the real
+ * type in real_charger_type and report a type healthd maps to AC.
+ */
+static enum power_supply_type smblib_healthd_usb_type(enum power_supply_type t)
+{
+	switch (t) {
+	case POWER_SUPPLY_TYPE_USB_HVDCP_3:
+		return POWER_SUPPLY_TYPE_USB_HVDCP;
+	case POWER_SUPPLY_TYPE_USB_FLOAT:
+		return POWER_SUPPLY_TYPE_USB_DCP;
+	default:
+		return t;
+	}
+}
+
 static const struct apsd_result *smblib_update_usb_type(struct smb_charger *chg)
 {
 	const struct apsd_result *apsd_result = smblib_get_apsd_result(chg);
@@ -1522,7 +1540,8 @@ static const struct apsd_result *smblib_update_usb_type(struct smb_charger *chg)
 				(!chg->qc3p5_supported || chg->qc3p5_auth_complete ||
 				 apsd_result->pst != POWER_SUPPLY_TYPE_USB_HVDCP_3)) {
 			chg->real_charger_type = apsd_result->pst;
-			chg->usb_psy_desc.type = apsd_result->pst;
+			chg->usb_psy_desc.type =
+				smblib_healthd_usb_type(apsd_result->pst);
 		}
 	}
 
@@ -8166,7 +8185,8 @@ static void smblib_cc_un_compliant_charge_work(struct work_struct *work)
 	 */
 	if (usb_present && chg->typec_mode == POWER_SUPPLY_TYPEC_SINK_AUDIO_ADAPTER) {
 		chg->real_charger_type = POWER_SUPPLY_TYPE_USB_FLOAT;
-		chg->usb_psy_desc.type = POWER_SUPPLY_TYPE_USB_FLOAT;
+		chg->usb_psy_desc.type =
+			smblib_healthd_usb_type(POWER_SUPPLY_TYPE_USB_FLOAT);
 		if ((strcmp(get_effective_client(chg->usb_icl_votable), "OTG_VOTER") == 0) &&
 					(get_effective_result(chg->usb_icl_votable) == 0))
 			vote(chg->usb_icl_votable, OTG_VOTER, false, 0);
