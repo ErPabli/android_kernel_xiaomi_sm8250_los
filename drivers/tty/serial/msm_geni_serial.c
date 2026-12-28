@@ -2457,6 +2457,14 @@ static void msm_geni_serial_shutdown(struct uart_port *uport)
 		}
 
 		flush_workqueue(msm_port->qwork);
+		/*
+		 * With no votes left, the port can still be active and waiting
+		 * for its autosuspend timer. Take a reference for the put below,
+		 * so that it suspends the port now. Otherwise the usage count goes
+		 * negative and the timer fires after the wakeup IRQ is freed.
+		 */
+		if (!atomic_read(&uport->dev->power.usage_count))
+			pm_runtime_get_noresume(uport->dev);
 		ret = pm_runtime_put_sync_suspend(uport->dev);
 		if (ret) {
 			IPC_LOG_MSG(msm_port->ipc_log_pwr,
