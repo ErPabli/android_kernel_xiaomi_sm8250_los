@@ -490,7 +490,7 @@ static ssize_t resolution_factor_show(struct device *dev,
 
 /* RisingOS/umi: GuidixX NotGameTurbo sysfs compatibility */
 
-static int xiaomi_touch_mode_get(int mode)
+static int xiaomi_touch_mode_query(int mode, int value_type)
 {
 	struct xiaomi_touch_interface *touch_data;
 
@@ -502,7 +502,12 @@ static int xiaomi_touch_mode_get(int mode)
 	if (!touch_data->getModeValue)
 		return -EOPNOTSUPP;
 
-	return touch_data->getModeValue(mode, GET_CUR_VALUE);
+	return touch_data->getModeValue(mode, value_type);
+}
+
+static int xiaomi_touch_mode_get(int mode)
+{
+	return xiaomi_touch_mode_query(mode, GET_CUR_VALUE);
 }
 
 static int xiaomi_touch_mode_set(int mode, int value)
@@ -608,6 +613,7 @@ static ssize_t touch_filters_show(struct device *dev,
 	size_t i;
 
 	for (i = 0; i < ARRAY_SIZE(xiaomi_touch_filters); i++) {
+		int mode = xiaomi_touch_filters[i].mode;
 		int value;
 
 		if (!xiaomi_touch_filters[i].supported) {
@@ -617,7 +623,7 @@ static ssize_t touch_filters_show(struct device *dev,
 			continue;
 		}
 
-		value = xiaomi_touch_mode_get(xiaomi_touch_filters[i].mode);
+		value = xiaomi_touch_mode_get(mode);
 
 		if (value < 0)
 			count += snprintf(buf + count, PAGE_SIZE - count,
@@ -626,9 +632,12 @@ static ssize_t touch_filters_show(struct device *dev,
 					  value);
 		else
 			count += snprintf(buf + count, PAGE_SIZE - count,
-					  "%36s[%02zu]: %d\n",
+					  "%36s[%02zu]: %d def=%d min=%d max=%d\n",
 					  xiaomi_touch_filters[i].name, i,
-					  value);
+					  value,
+					  xiaomi_touch_mode_query(mode, GET_DEF_VALUE),
+					  xiaomi_touch_mode_query(mode, GET_MIN_VALUE),
+					  xiaomi_touch_mode_query(mode, GET_MAX_VALUE));
 	}
 
 	return count;
