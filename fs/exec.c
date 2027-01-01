@@ -1943,9 +1943,6 @@ out_ret:
 __attribute__((hot))
 extern int ksu_handle_execveat(int *fd, struct filename **filename_ptr,
 				void *argv, void *envp, int *flags);
-__attribute__((hot))
-extern int ksu_handle_post_execveat(int *fd, struct filename **filename_ptr,
-				void *argv, void *envp, int *flags, int *retval);
 #endif
 
 static int do_execveat_common(int fd, struct filename *filename,
@@ -1954,19 +1951,9 @@ static int do_execveat_common(int fd, struct filename *filename,
 			      int flags)
 {
 #ifdef CONFIG_KSU_MANUAL_HOOK
-	int retval;
-
 	ksu_handle_execveat(&fd, &filename, &argv, &envp, &flags);
-
-	retval = __do_execve_file(fd, filename, argv, envp, flags, NULL);
-
-	ksu_handle_post_execveat(&fd, &filename, &argv, &envp,
-				 &flags, &retval);
-
-	return retval;
-#else
-	return __do_execve_file(fd, filename, argv, envp, flags, NULL);
 #endif
+	return __do_execve_file(fd, filename, argv, envp, flags, NULL);
 }
 
 int do_execve_file(struct file *file, void *__argv, void *__envp)
